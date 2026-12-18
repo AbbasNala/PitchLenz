@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PitchLenz — AI Pitch Deck Analyzer & Investor Q&A</title>
+  <style>
+    :root {
+      --bg: #0a0a0b;
+      --panel: #131315;
+      --tile: #1b1b1e;
+      --tile-hover: #222226;
+      --border: #252529;
+      --border-soft: #2e2e34;
+      --ink: #f5f5f7;
+      --muted: #9a9aa3;
+      --subtle: #6e6e77;
+      --vermilion: #f1481b;
+      --vermilion-dark: #d63a10;
+      --gold: #facc15;
+      --mint: #4ade80;
+      --mint-bg: rgba(74, 222, 128, 0.16);
+      --amber: #fbbf24;
+      --red: #f87171;
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1240px;
+      margin: 18px auto 40px;
+      padding: 0 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    /* Top Pill Navigation */
+    .topnav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 6px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #4ade80, #22c55e);
+      color: #07140b;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 14px;
+    }
+
+    .pill-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 999px;
+      flex-wrap: wrap;
+    }
+
+    .pill-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .pill-tab:hover { color: var(--ink); }
+    .pill-tab.active {
+      background: #ffffff;
+      color: #0a0a0b;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+    .dot.mock { background: var(--gold); }
+
+    .btn-pill {
+      background: var(--tile);
+      border: 1px solid var(--border-soft);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn-pill:hover:not(:disabled) { background: var(--tile-hover); border-color: #3f3f46; }
+    .btn-pill.accent {
+      background: var(--vermilion);
+      border-color: var(--vermilion);
+      color: #fff;
+    }
+    .btn-pill.accent:hover:not(:disabled) { background: var(--vermilion-dark); }
+    .btn-pill:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Main Panel Container */
+    .bento-frame {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .perf-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .perf-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    /* Segmented Health Score Bar */
+    .health-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--tile);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .seg-ticks {
+      display: flex;
+      gap: 2.5px;
+      align-items: center;
+    }
+
+    .tick {
+      width: 3px;
+      height: 12px;
+      border-radius: 2px;
+      background: #2f2f35;
+    }
+    .tick.gold { background: var(--gold); }
+    .tick.mint { background: var(--mint); }
+
+    .health-num { font-size: 13px; font-weight: 700; }
+    .health-lbl { font-size: 12px; color: var(--muted); }
+
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    select.dark-sel {
+      background: var(--tile);
+      border: 1px solid var(--border-soft);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    /* Upload Strip */
+    .upload-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--tile);
+      border: 1px dashed #3a3a42;
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      flex-wrap: wrap;
+      cursor: pointer;
+    }
+    .upload-strip.dragover { border-color: var(--vermilion); background: rgba(241, 72, 27, 0.08); }
+
+    .status-bar {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      display: none;
+    }
+    .status-bar.loading { display: block; background: rgba(241, 72, 27, 0.14); color: #fdba74; border: 1px solid rgba(241, 72, 27, 0.35); }
+    .status-bar.error { display: block; background: rgba(248, 113, 113, 0.14); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.35); }
+
+    /* Hero Row */
+    .hero-row {
+      display: grid;
+      grid-template-columns: 0.95fr 1.25fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 920px) { .hero-row { grid-template-columns: 1fr; } }
+
+    .metrics-hero {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .big-stat-label { font-size: 12px; color: var(--muted); }
+    .big-stat-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .big-stat-val {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .mint-badge {
+      background: var(--mint);
+      color: #052e16;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .tile-grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric-tile {
+      background: var(--tile);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 13px;
+    }
+
+    .tile-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .bar-tag { width: 3px; height: 11px; border-radius: 2px; background: var(--mint); }
+    .bar-tag.orange { background: var(--vermilion); }
+    .bar-tag.gold { background: var(--gold); }
+
+    .tile-val {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    /* Vermilion Orange Hero Chart Card */
+    .vermilion-card {
+      background: linear-gradient(155deg, #f34b1e, #df3d12);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .v-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .v-label { font-size: 12.5px; color: rgba(255,255,255,0.85); }
+    .v-score-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .v-score { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+    .v-tier-pill {
+      background: #fff;
+      color: #141416;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .v-summary {
+      font-size: 12.5px;
+      color: rgba(255,255,255,0.9);
+      margin: 8px 0 6px;
+      max-width: 92%;
+    }
+
+    .v-chart-wrap { position: relative; width: 100%; }
+
+    .v-tooltip {
+      position: absolute;
+      display: none;
+      background: #141416;
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 11.5px;
+      pointer-events: none;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+      z-index: 10;
+      min-width: 145px;
+    }
+
+    /* Watchlist / Missing Info Strip */
+    .flags-strip {
+      background: var(--tile);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      overflow-x: auto;
+    }
+
+    .strip-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .flag-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-right: 16px;
+      border-right: 1px solid var(--border-soft);
+      white-space: nowrap;
+      font-size: 12.5px;
+    }
+    .flag-chip:last-child { border-right: none; }
+    .sev-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); flex-shrink: 0; }
+    .sev-dot.high { background: var(--red); }
+    .sev-dot.medium { background: var(--gold); }
+
+    /* Bottom 3-Column Bento */
+    .bottom-bento {
+      display: grid;
+      grid-template-columns: 1.25fr 0.72fr 1.03fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1020px) { .bottom-bento { grid-template-columns: 1fr; } }
+
+    .bento-card {
+      background: var(--tile);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .bc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .bc-title { font-size: 14px; font-weight: 600; }
+
+    /* Vertical Hatched Allocation Bars */
+    .alloc-bars {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 148px;
+    }
+
+    .alloc-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+    }
+
+    .alloc-track {
+      width: 100%;
+      flex: 1;
+      border-radius: 10px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #1f1f24,
+        #1f1f24 4px,
+        #26262c 4px,
+        #26262c 8px
+      );
+      border: 1px solid var(--border-soft);
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .alloc-fill {
+      width: 100%;
+      border-radius: 8px;
+      padding: 6px 4px 0;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      color: #0a0a0b;
+    }
+
+    .alloc-lbl { font-size: 10.5px; color: var(--muted); text-align: center; }
+
+    /* Gauge Arc */
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+    }
+
+    /* Q&A Card */
+    .qa-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .qa-chip {
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .qa-chip:hover { color: var(--ink); border-color: var(--vermilion); }
+
+    .qa-form {
+      display: flex;
+      gap: 6px;
+    }
+
+    .qa-input {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      outline: none;
+    }
+    .qa-input:focus { border-color: var(--vermilion); }
+
+    .qa-answer {
+      margin-top: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .cite-pill {
+      display: inline-block;
+      margin-top: 6px;
+      margin-right: 5px;
+      background: rgba(74, 222, 128, 0.14);
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .hidden { display: none !important; }
+
+    .slides-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .slide-card {
+      background: var(--tile);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Top Pill Navigation -->
+    <header class="topnav">
+      <div class="brand">
+        <div class="brand-icon">PL</div>
+        <span>PitchLenz</span>
+      </div>
+
+      <nav class="pill-nav">
+        <button type="button" class="pill-tab active" data-tab="overview">Overview</button>
+        <button type="button" class="pill-tab" data-tab="slides">Extracted Slides</button>
+        <button type="button" class="pill-tab" data-tab="qa">Investor Q&amp;A</button>
+        <a class="pill-tab" href="/docs" target="_blank" rel="noopener">API Docs ↗</a>
+      </nav>
+
+      <div class="nav-actions">
+        <span class="mode-pill"><span class="dot" id="modeDot"></span><span id="modeText">Checking...</span></span>
+        <button type="button" class="btn-pill accent" id="sampleBtn">Try Sample Deck</button>
+      </div>
+    </header>
+
+    <!-- Main Bento Workspace -->
+    <div class="bento-frame">
+      <!-- Header Row -->
+      <div class="perf-header">
+        <div class="perf-title">Pitch Deck Performance</div>
+
+        <div class="health-strip">
+          <div class="seg-ticks" id="healthTicks"></div>
+          <span class="health-num" id="healthNum">--</span>
+          <span class="health-lbl">Founder Score</span>
+        </div>
+
+        <div class="deck-controls">
+          <select class="dark-sel" id="savedDeckSelect">
+            <option value="">No decks indexed</option>
+          </select>
+          <button type="button" class="btn-pill hidden" id="deleteDeckBtn">Delete</button>
+        </div>
+      </div>
+
+      <!-- Compact Dropzone -->
+      <div class="upload-strip" id="dropzone">
+        <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden />
+        <div>
+          <strong style="font-size:13px;" id="selectedFileLabel">Drop a startup pitch deck PDF here, or click to upload</strong>
+          <span style="font-size:12px; color:var(--muted); margin-left:8px;">PyMuPDF + FAISS + Gemini</span>
+        </div>
+        <button type="button" class="btn-pill" id="analyzeBtn" disabled>Analyze PDF</button>
+      </div>
+
+      <div id="uploadStatus" class="status-bar"></div>
+
+      <!-- OVERVIEW TAB -->
+      <div id="tab-overview" class="hidden" style="display:grid; gap:16px;">
+        <div class="hero-row">
+          <!-- Left Metrics Hero -->
+          <div class="metrics-hero">
+            <div>
+              <div class="big-stat-label">Funding Ask &amp; Traction</div>
+              <div class="big-stat-row">
+                <div class="big-stat-val" id="heroAsk">--</div>
+                <span class="mint-badge" id="heroGrowth">--</span>
+              </div>
+            </div>
+
+            <div class="tile-grid-2x2">
+              <div class="metric-tile">
+                <div class="tile-head"><span class="bar-tag"></span> TAM / SAM / SOM</div>
+                <div class="tile-val" id="mTam">--</div>
+              </div>
+              <div class="metric-tile">
+                <div class="tile-head"><span class="bar-tag orange"></span> Revenue / ARR</div>
+                <div class="tile-val" id="mRev">--</div>
+              </div>
+              <div class="metric-tile">
+                <div class="tile-head"><span class="bar-tag gold"></span> CAC &amp; LTV</div>
+                <div class="tile-val" id="mCac">--</div>
+              </div>
+              <div class="metric-tile">
+                <div class="tile-head"><span class="bar-tag"></span> Burn &amp; Runway</div>
+                <div class="tile-val" id="mBurn">--</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Vermilion-Orange Hero Card -->
+          <div class="vermilion-card">
+            <div class="v-top">
+              <div>
+                <div class="v-label" id="vDeckTitle">Founder Readiness Score</div>
+                <div class="v-score-row">
+                  <div class="v-score" id="vScore">-- / 100</div>
+                  <span class="v-tier-pill" id="vTier">--</span>
+                </div>
+              </div>
+              <span style="font-size:11.5px; opacity:0.85;" id="vSlidesBadge">-- slides</span>
+            </div>
+            <div class="v-summary" id="vSummary"></div>
+            <div class="v-chart-wrap" id="vChartWrap">
+              <svg id="vChart" width="100%" height="135" viewBox="0 0 600 135" preserveAspectRatio="none"></svg>
+              <div id="vTooltip" class="v-tooltip"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Missing Info Strip (Watchlist Style) -->
+        <div class="flags-strip">
+          <span class="strip-title">Diligence Flags</span>
+          <div id="flagsStripItems" style="display:flex; gap:16px; align-items:center;"></div>
+        </div>
+
+        <!-- Bottom 3-Column Bento -->
+        <div class="bottom-bento">
+          <!-- Category Bars -->
+          <div class="bento-card">
+            <div class="bc-head">
+              <span class="bc-title">Dimension Breakdown</span>
+              <span style="font-size:11.5px; color:var(--muted);">6 VC Criteria</span>
+            </div>
+            <div class="alloc-bars" id="allocBars"></div>
+          </div>
+
+          <!-- Readiness Gauge -->
+          <div class="bento-card">
+            <div class="bc-head">
+              <span class="bc-title">Readiness Gauge</span>
+            </div>
+            <div class="gauge-wrap">
+              <div style="font-size:28px; font-weight:800; letter-spacing:-0.03em;" id="gaugeScore">-- <span style="font-size:14px; color:var(--muted); font-weight:500;">/100</span></div>
+              <svg id="gaugeSvg" width="190" height="105" viewBox="0 0 190 105"></svg>
+              <div style="font-size:12px; color:var(--muted);" id="gaugeHint">Upload or load sample deck</div>
+            </div>
+          </div>
+
+          <!-- Inline Investor Q&A -->
+          <div class="bento-card">
+            <div class="bc-head">
+              <span class="bc-title">Investor Q&amp;A (FAISS RAG)</span>
+            </div>
+            <div>
+              <div class="qa-chips">
+                <button type="button" class="qa-chip" data-q="What are the startup CAC, LTV, and monthly burn rate?">CAC &amp; LTV</button>
+                <button type="button" class="qa-chip" data-q="What is the TAM, SAM, and SOM market size?">Market Size</button>
+                <button type="button" class="qa-chip" data-q="What is the business model and revenue stream?">Revenue</button>
+              </div>
+              <form id="qaForm" class="qa-form">
+                <input class="qa-input" id="questionInput" placeholder="Ask about traction, burn, moat..." required minlength="3" />
+                <button type="submit" class="btn-pill accent" id="askBtn">Ask</button>
+              </form>
+              <div id="qaStatus" class="status-bar" style="margin-top:8px;"></div>
+              <div id="qaResult" class="qa-answer hidden"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXTRACTED SLIDES TAB -->
+      <div id="tab-slides" class="hidden">
+        <div class="slides-grid" id="slidesGrid"></div>
+      </div>
+
+      <!-- FULL Q&A TAB -->
+      <div id="tab-qa" class="hidden">
+        <div class="bento-card">
+          <div class="bc-head"><span class="bc-title">Full Investor Due-Diligence Q&amp;A</span></div>
+          <p style="font-size:13px; color:var(--muted); margin-top:0;">Ask detailed questions grounded in FAISS slide retrieval.</p>
+          <div id="qaFullMirror" style="font-size:13px; color:var(--muted);">Use the Q&amp;A box on Overview or click any starter prompt to inspect cited slides.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = { activeDeckId: null, selectedFile: null, analysis: null };
+    const el = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    function switchTab(tab) {
+      ["overview", "slides", "qa"].forEach((t) => {
+        el("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".pill-tab[data-tab]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+    }
+
+    document.querySelectorAll(".pill-tab[data-tab]").forEach((b) => {
+      b.addEventListener("click", () => switchTab(b.dataset.tab));
+    });
+
+    function showStatus(id, type, msg) {
+      const box = el(id);
+      box.className = "status-bar " + type;
+      box.textContent = msg;
+    }
+
+    function clearStatus(id) {
+      const box = el(id);
+      box.className = "status-bar";
+      box.textContent = "";
+    }
+
+    function renderTicks(score) {
+      const total = 16;
+      const filled = Math.round(((score || 0) / 100) * total);
+      el("healthTicks").innerHTML = Array.from({ length: total }, (_, i) => {
+        let cls = "tick";
+        if (i < filled) cls += i >= 12 ? " mint" : " gold";
+        return `<div class="${cls}"></div>`;
+      }).join("");
+      el("healthNum").textContent = score ?? "--";
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        const d = await res.json();
+        const isGem = d.mode === "gemini";
+        el("modeDot").className = isGem ? "dot" : "dot mock";
+        el("modeText").textContent = (isGem ? "Gemini: " : "Mock: ") + d.llm_model;
+      } catch {
+        el("modeText").textContent = "Offline";
+      }
+    }
+
+    async function refreshDecks(selectId = null) {
+      try {
+        const res = await fetch("/decks");
+        const d = await res.json();
+        const sel = el("savedDeckSelect");
+        sel.innerHTML = "";
+        if (!d.decks.length) {
+          sel.innerHTML = '<option value="">No decks indexed</option>';
+          el("deleteDeckBtn").classList.add("hidden");
+          return;
+        }
+        d.decks.forEach((dk) => {
+          const opt = document.createElement("option");
+          opt.value = dk.deck_id;
+          opt.textContent = `${dk.filename} (${dk.founder_score}/100)`;
+          if (selectId === dk.deck_id) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        el("deleteDeckBtn").classList.remove("hidden");
+      } catch {}
+    }
+
+    function renderAnalysis(data) {
+      state.activeDeckId = data.deck_id;
+      state.analysis = data;
+      el("tab-overview").classList.remove("hidden");
+      switchTab("overview");
+      renderTicks(data.founder_score);
+
+      const km = data.key_metrics_extracted || {};
+      el("heroAsk").textContent = km.funding_ask ? km.funding_ask.replace(/^Raising\s+/i, "") : `${data.total_slides} Slides`;
+      el("heroGrowth").textContent = km.growth_rate ? km.growth_rate.slice(0, 26) : data.mode.toUpperCase();
+      el("mTam").textContent = km.tam_sam_som || "Not specified";
+      el("mRev").textContent = km.revenue_or_arr || "Not specified";
+      el("mCac").textContent = km.cac_ltv || "Not specified";
+      el("mBurn").textContent = km.burn_and_runway || "Not specified";
+
+      el("vDeckTitle").textContent = `${data.filename} • Founder Score`;
+      el("vScore").textContent = `${data.founder_score} / 100`;
+      el("vTier").textContent = data.readiness_tier;
+      el("vSlidesBadge").textContent = `${data.total_slides} slides • ${data.mode}`;
+      el("vSummary").textContent = data.executive_summary;
+
+      const dims = [
+        ["problem", "Problem", "#f1481b", "#fff"],
+        ["market", "Market", "#facc15", "#0a0a0b"],
+        ["traction", "Traction", "#ffffff", "#0a0a0b"],
+        ["financials", "Financials", "#4ade80", "#052e16"],
+        ["team", "Team", "#fb923c", "#0a0a0b"],
+        ["moat_gtm", "Moat", "#e4e4e7", "#0a0a0b"],
+      ];
+
+      // Vertical hatched bars
+      el("allocBars").innerHTML = dims.map(([k, lbl, bg, fg]) => {
+        const s = data.category_scores[k].score;
+        return `
+          <div class="alloc-col">
+            <div class="alloc-track">
+              <div class="alloc-fill" style="height:${s}%; background:${bg}; color:${fg};">${s}%</div>
+            </div>
+            <div class="alloc-lbl">${lbl}</div>
+          </div>`;
+      }).join("");
+
+      // Gauge SVG
+      el("gaugeScore").innerHTML = `${data.founder_score} <span style="font-size:14px;color:var(--muted);font-weight:500;">/100</span>`;
+      el("gaugeHint").textContent = data.readiness_tier;
+      const pct = Math.max(0, Math.min(1, data.founder_score / 100));
+      const angle = Math.PI * (1 - pct);
+      const cx = 95, cy = 90, r = 72;
+      const dx = cx + r * Math.cos(angle);
+      const dy = cy - r * Math.sin(angle);
+      el("gaugeSvg").innerHTML = `
+        <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="#26262c" stroke-width="14" stroke-linecap="round" />
+        <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${dx} ${dy}" fill="none" stroke="#4ade80" stroke-width="14" stroke-linecap="round" />
+        <circle cx="${dx}" cy="${dy}" r="7" fill="#fff" stroke="#4ade80" stroke-width="3" />
+      `;
+
+      // Vermilion SVG Curve
+      renderVermilionCurve(dims.map(([k, lbl]) => ({ lbl, ...data.category_scores[k] })));
+
+      // Missing Info Strip
+      const flags = data.missing_info_flags || [];
+      el("flagsStripItems").innerHTML = flags.length
+        ? flags.map((f) => `
+            <div class="flag-chip">
+              <span class="sev-dot ${esc(f.severity)}"></span>
+              <span><strong>${esc(f.category)}:</strong> <span style="color:var(--muted);">${esc(f.issue)}</span></span>
+            </div>`).join("")
+        : '<span style="font-size:12.5px; color:var(--mint);">No critical diligence gaps detected.</span>';
+
+      // Slides Grid
+      el("slidesGrid").innerHTML = (data.slides_summary || []).map((s) => `
+        <div class="slide-card">
+          <strong style="color:var(--vermilion);">Slide ${s.slide_number}: ${esc(s.title)}</strong>
+          <div style="font-size:11px; color:var(--subtle); margin:3px 0 6px;">${s.word_count} words</div>
+          <div style="color:var(--muted);">${esc(s.snippet)}</div>
+        </div>`).join("");
+
+      refreshDecks(data.deck_id);
+      loadHealth();
+    }
+
+    function renderVermilionCurve(items) {
+      const svg = el("vChart");
+      const tip = el("vTooltip");
+      const W = 600, H = 135, padL = 22, padR = 22, padT = 18, padB = 24;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const step = items.length > 1 ? plotW / (items.length - 1) : 0;
+
+      const pts = items.map((it, i) => ({
+        x: padL + i * step,
+        y: padT + plotH * (1 - it.score / 100),
+        it,
+      }));
+
+      const path = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+      const area = `${path} L ${pts[pts.length - 1].x} ${padT + plotH} L ${pts[0].x} ${padT + plotH} Z`;
+
+      svg.innerHTML = `
+        <defs>
+          <pattern id="vHatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
+          </pattern>
+        </defs>
+        <path d="${area}" fill="url(#vHatch)" />
+        <path d="${path}" fill="none" stroke="#facc15" stroke-width="2.5" />
+        ${pts.map((p, i) => `
+          <text x="${p.x}" y="${H - 6}" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="10">${esc(p.it.lbl)}</text>
+          <circle cx="${p.x}" cy="${p.y}" r="5" fill="#fff" stroke="#facc15" stroke-width="2" class="v-pt" data-i="${i}" style="cursor:pointer;" />
+        `).join("")}
+      `;
+
+      svg.querySelectorAll(".v-pt").forEach((c) => {
+        c.addEventListener("mouseenter", () => {
+          const p = pts[Number(c.dataset.i)];
+          tip.innerHTML = `
+            <div style="font-weight:700; margin-bottom:3px;">${esc(p.it.lbl)}: ${p.it.score}/100</div>
+            <div style="color:var(--muted);">${esc(p.it.rationale)}</div>
+          `;
+          tip.style.display = "block";
+          tip.style.left = Math.min(el("vChartWrap").clientWidth - 160, Math.max(8, (p.x / W) * el("vChartWrap").clientWidth - 70)) + "px";
+          tip.style.top = "6px";
+        });
+        c.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+      });
+    }
+
+    async function runDeckRequest(url, options) {
+      el("sampleBtn").disabled = true;
+      el("analyzeBtn").disabled = true;
+      showStatus("uploadStatus", "loading", "Extracting slides, indexing in FAISS, and computing Founder Score...");
+      try {
+        const res = await fetch(url, options);
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.detail || "Analysis failed");
+        clearStatus("uploadStatus");
+        renderAnalysis(body);
+      } catch (err) {
+        showStatus("uploadStatus", "error", err.message);
+      } finally {
+        el("sampleBtn").disabled = false;
+        el("analyzeBtn").disabled = !state.selectedFile;
+      }
+    }
+
+    const dropzone = el("dropzone");
+    const pdfInput = el("pdfInput");
+    dropzone.addEventListener("click", (e) => { if (e.target.id !== "analyzeBtn") pdfInput.click(); });
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+    });
+    pdfInput.addEventListener("change", () => { if (pdfInput.files.length) setFile(pdfInput.files[0]); });
+
+    function setFile(f) {
+      state.selectedFile = f;
+      el("selectedFileLabel").textContent = `Ready: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+      el("analyzeBtn").disabled = false;
+    }
+
+    el("analyzeBtn").addEventListener("click", () => {
+      if (!state.selectedFile) return;
+      const fd = new FormData();
+      fd.append("file", state.selectedFile);
+      runDeckRequest("/analyze-deck", { method: "POST", body: fd });
+    });
+
+    el("sampleBtn").addEventListener("click", () => runDeckRequest("/analyze-sample", { method: "POST" }));
+
+    el("savedDeckSelect").addEventListener("change", async (e) => {
+      if (!e.target.value) return;
+      const res = await fetch("/decks/" + encodeURIComponent(e.target.value));
+      if (res.ok) renderAnalysis(await res.json());
+    });
+
+    el("deleteDeckBtn").addEventListener("click", async () => {
+      const id = el("savedDeckSelect").value;
+      if (!id) return;
+      await fetch("/decks/" + encodeURIComponent(id), { method: "DELETE" });
+      refreshDecks();
+      loadHealth();
+    });
+
+    document.querySelectorAll(".qa-chip").forEach((c) => {
+      c.addEventListener("click", () => {
+        el("questionInput").value = c.dataset.q;
+        el("qaForm").requestSubmit();
+      });
+    });
+
+    el("qaForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.activeDeckId) return;
+      const q = el("questionInput").value.trim();
+      if (q.length < 3) return;
+      el("askBtn").disabled = true;
+      showStatus("qaStatus", "loading", "Searching FAISS slides...");
+      try {
+        const res = await fetch("/ask-deck", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deck_id: state.activeDeckId, question: q, top_k: 4 }),
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Q&A failed");
+        clearStatus("qaStatus");
+        const cites = (d.citations || []).map((c) =>
+          `<span class="cite-pill">Slide ${c.slide_number}: ${esc(c.slide_title)} (${Math.round(c.relevance_score * 100)}%)</span>`
+        ).join("");
+        const html = `<div>${esc(d.answer)}</div><div style="margin-top:6px;">${cites}</div>`;
+        el("qaResult").innerHTML = html;
+        el("qaResult").classList.remove("hidden");
+        el("qaFullMirror").innerHTML = html + (d.citations || []).map((c) =>
+          `<div class="slide-card" style="margin-top:10px;"><strong>Slide ${c.slide_number}: ${esc(c.slide_title)}</strong><div style="color:var(--muted);margin-top:4px;">${esc(c.excerpt)}</div></div>`
+        ).join("");
+      } catch (err) {
+        showStatus("qaStatus", "error", err.message);
+      } finally {
+        el("askBtn").disabled = false;
+      }
+    });
+
+    renderTicks(0);
+    loadHealth();
+    refreshDecks();
+  </script>
+</body>
+</html>
